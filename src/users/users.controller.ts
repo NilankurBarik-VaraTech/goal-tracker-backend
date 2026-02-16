@@ -32,7 +32,7 @@ export class UsersController {
   @Public()
   @ApiOperation({ summary: 'Get all users (public — recently joined, etc.)' })
   @ApiOkResponse({ description: 'Array of users without passwords' })
-  findAll() {
+  async findAll() {
     return this.usersService.findAll();
   }
 
@@ -43,7 +43,7 @@ export class UsersController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiOkResponse({ description: 'User data without password' })
   @ApiNotFoundResponse({ description: 'User not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
     return this.usersService.findOne(id);
   }
 
@@ -54,7 +54,7 @@ export class UsersController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiOkResponse({ description: 'Updated user data' })
   @ApiForbiddenResponse({ description: "Cannot edit another user's profile" })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateUserDto,
     @CurrentUser() user: JwtPayload,
@@ -68,7 +68,7 @@ export class UsersController {
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiOkResponse({ description: 'Account deleted' })
   @ApiForbiddenResponse({ description: "Cannot delete another user's account" })
-  remove(
+  async remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,
   ) {

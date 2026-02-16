@@ -44,12 +44,18 @@ export class UsersService {
     if (id !== requesterId) {
       throw new ForbiddenException('You can only update your own profile');
     }
-    await this.findOne(id); // ensures user exists
 
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: dto,
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Ensure user exists within transaction
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException(`User ${id} not found`);
+
+      return tx.user.update({
+        where: { id },
+        data: dto,
+      });
     });
+
     return this.toSafeUser(updated);
   }
 
@@ -59,8 +65,15 @@ export class UsersService {
     if (id !== requesterId) {
       throw new ForbiddenException('You can only delete your own account');
     }
-    await this.findOne(id);
-    await this.prisma.user.delete({ where: { id } });
+
+    await this.prisma.$transaction(async (tx) => {
+      // Verify user exists before deletion
+      const user = await tx.user.findUnique({ where: { id } });
+      if (!user) throw new NotFoundException(`User ${id} not found`);
+
+      await tx.user.delete({ where: { id } });
+    });
+
     return { message: 'Account deleted successfully' };
   }
 }

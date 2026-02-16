@@ -43,7 +43,7 @@ export class GoalsController {
   })
   @ApiCreatedResponse({ description: 'Goal created with linked tasks and computed percentage' })
   @ApiBadRequestResponse({ description: 'Invalid taskIds provided' })
-  create(@Body() dto: CreateGoalDto, @CurrentUser() user: JwtPayload) {
+  async create(@Body() dto: CreateGoalDto, @CurrentUser() user: JwtPayload) {
     return this.goalsService.create(user.sub, dto);
   }
 
@@ -52,7 +52,7 @@ export class GoalsController {
   @ApiOperation({ summary: 'List own goals with optional sort/filter' })
   @ApiQuery({ name: 'sortBy', enum: GoalSortBy, required: false })
   @ApiOkResponse({ description: 'Array of goals with embedded tasks' })
-  findAll(@Query() filter: GoalFilterDto, @CurrentUser() user: JwtPayload) {
+  async findAll(@Query() filter: GoalFilterDto, @CurrentUser() user: JwtPayload) {
     return this.goalsService.findAll(user.sub, filter);
   }
 
@@ -63,7 +63,7 @@ export class GoalsController {
   @ApiOkResponse({ description: 'Goal detail with tasks' })
   @ApiNotFoundResponse({ description: 'Goal not found' })
   @ApiForbiddenResponse({ description: 'Not your goal' })
-  findOne(
+  async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,
   ) {
@@ -80,7 +80,7 @@ export class GoalsController {
   @ApiOkResponse({ description: 'Updated goal' })
   @ApiNotFoundResponse({ description: 'Goal not found' })
   @ApiForbiddenResponse({ description: 'Not your goal' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateGoalDto,
     @CurrentUser() user: JwtPayload,
@@ -96,7 +96,7 @@ export class GoalsController {
   @ApiParam({ name: 'taskId', description: 'Task UUID' })
   @ApiOkResponse({ description: 'Updated goal with new task included' })
   @ApiBadRequestResponse({ description: 'Task does not belong to you' })
-  addTask(
+  async addTask(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() user: JwtPayload,
@@ -110,7 +110,7 @@ export class GoalsController {
   @ApiParam({ name: 'id', description: 'Goal UUID' })
   @ApiParam({ name: 'taskId', description: 'Task UUID' })
   @ApiOkResponse({ description: 'Updated goal with task removed and percentage recomputed' })
-  removeTask(
+  async removeTask(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @CurrentUser() user: JwtPayload,
@@ -125,7 +125,7 @@ export class GoalsController {
   @ApiOkResponse({ description: 'Goal deleted' })
   @ApiNotFoundResponse({ description: 'Goal not found' })
   @ApiForbiddenResponse({ description: 'Not your goal' })
-  remove(
+  async remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,
   ) {

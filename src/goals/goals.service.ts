@@ -32,26 +32,6 @@ export class GoalsService {
     return Math.round((done / tasks.length) * 100);
   }
 
-  /**
-   * Validates that every taskId belongs to the requesting user.
-   * Throws BadRequestException for foreign / non-existent tasks.
-   */
-  private async validateTaskOwnership(
-    taskIds: string[],
-    userId: string,
-  ): Promise<void> {
-    if (taskIds.length === 0) return;
-    const tasks = await this.prisma.task.findMany({
-      where: { id: { in: taskIds }, userId },
-      select: { id: true },
-    });
-    if (tasks.length !== taskIds.length) {
-      throw new BadRequestException(
-        'One or more taskIds are invalid or do not belong to you',
-      );
-    }
-  }
-
   private goalInclude = {
     goalTasks: { include: { task: true } },
   } as const;
@@ -60,27 +40,49 @@ export class GoalsService {
 
   async create(userId: string, dto: CreateGoalDto): Promise<GoalWithTasks> {
     const taskIds = dto.taskIds ?? [];
-    await this.validateTaskOwnership(taskIds, userId);
+    const completeByTarget = new Date(dto.completeByTarget);
 
-    // Fetch tasks to compute initial percentage
-    const tasks = taskIds.length
-      ? await this.prisma.task.findMany({ where: { id: { in: taskIds } } })
-      : [];
+    // Validate that completeByTarget is in the future
+    if (completeByTarget <= new Date()) {
+      throw new BadRequestException(
+        'completeByTarget must be a date in the future',
+      );
+    }
 
-    const percentage = this.calculatePercentage(tasks);
+    const goal = await this.prisma.$transaction(async (tx) => {
+      // Validate task ownership within transaction
+      if (taskIds.length > 0) {
+        const tasks = await tx.task.findMany({
+          where: { id: { in: taskIds }, userId },
+          select: { id: true },
+        });
+        if (tasks.length !== taskIds.length) {
+          throw new BadRequestException(
+            'One or more taskIds are invalid or do not belong to you',
+          );
+        }
+      }
 
-    const goal = await this.prisma.goal.create({
-      data: {
-        goalName: dto.goalName,
-        description: dto.description,
-        completeByTarget: new Date(dto.completeByTarget),
-        percentageCompleted: percentage,
-        userId,
-        goalTasks: {
-          create: taskIds.map((taskId) => ({ taskId })),
+      // Fetch tasks to compute initial percentage
+      const tasks = taskIds.length
+        ? await tx.task.findMany({ where: { id: { in: taskIds } } })
+        : [];
+
+      const percentage = this.calculatePercentage(tasks);
+
+      return tx.goal.create({
+        data: {
+          goalName: dto.goalName,
+          description: dto.description,
+          completeByTarget: completeByTarget,
+          percentageCompleted: percentage,
+          userId,
+          goalTasks: {
+            create: taskIds.map((taskId) => ({ taskId })),
+          },
         },
-      },
-      include: this.goalInclude,
+        include: this.goalInclude,
+      });
     });
 
     return this.toGoalWithTasks(goal as GoalWithTaskRelations);
@@ -149,39 +151,68 @@ export class GoalsService {
     userId: string,
     dto: UpdateGoalDto,
   ): Promise<GoalWithTasks> {
-    await this.findOne(id, userId); // ownership check
+    const goal = await this.prisma.$transaction(async (tx) => {
+      // Ownership check within transaction
+      const existingGoal = await tx.goal.findUnique({
+        where: { id },
+        include: this.goalInclude,
+      });
 
-    const updateData: Prisma.GoalUpdateInput = {};
+      if (!existingGoal) throw new NotFoundException(`Goal ${id} not found`);
+      if (existingGoal.userId !== userId) {
+        throw new ForbiddenException('You do not have access to this goal');
+      }
 
-    if (dto.goalName !== undefined) updateData.goalName = dto.goalName;
-    if (dto.description !== undefined) updateData.description = dto.description;
-    if (dto.completeByTarget !== undefined) {
-      updateData.completeByTarget = new Date(dto.completeByTarget);
-    }
+      const updateData: Prisma.GoalUpdateInput = {};
 
-    // If tasks are being replaced, validate & recompute
-    if (dto.taskIds !== undefined) {
-      await this.validateTaskOwnership(dto.taskIds, userId);
+      if (dto.goalName !== undefined) updateData.goalName = dto.goalName;
+      if (dto.description !== undefined) updateData.description = dto.description;
+      if (dto.completeByTarget !== undefined) {
+        const newCompleteByTarget = new Date(dto.completeByTarget);
+        // Validate that completeByTarget is not before the goal's createdAt
+        if (newCompleteByTarget <= existingGoal.createdAt) {
+          throw new BadRequestException(
+            'completeByTarget must be after the goal creation date',
+          );
+        }
+        updateData.completeByTarget = newCompleteByTarget;
+      }
 
-      const tasks = dto.taskIds.length
-        ? await this.prisma.task.findMany({
-            where: { id: { in: dto.taskIds } },
-          })
-        : [];
+      // If tasks are being replaced, validate & recompute
+      if (dto.taskIds !== undefined) {
+        // Validate task ownership within transaction
+        if (dto.taskIds.length > 0) {
+          const tasks = await tx.task.findMany({
+            where: { id: { in: dto.taskIds }, userId },
+            select: { id: true },
+          });
+          if (tasks.length !== dto.taskIds.length) {
+            throw new BadRequestException(
+              'One or more taskIds are invalid or do not belong to you',
+            );
+          }
+        }
 
-      updateData.percentageCompleted = this.calculatePercentage(tasks);
+        const tasks = dto.taskIds.length
+          ? await tx.task.findMany({
+              where: { id: { in: dto.taskIds } },
+            })
+          : [];
 
-      // Replace join table entries atomically
-      updateData.goalTasks = {
-        deleteMany: {},
-        create: dto.taskIds.map((taskId) => ({ taskId })),
-      };
-    }
+        updateData.percentageCompleted = this.calculatePercentage(tasks);
 
-    const goal = await this.prisma.goal.update({
-      where: { id },
-      data: updateData,
-      include: this.goalInclude,
+        // Replace join table entries atomically
+        updateData.goalTasks = {
+          deleteMany: {},
+          create: dto.taskIds.map((taskId) => ({ taskId })),
+        };
+      }
+
+      return tx.goal.update({
+        where: { id },
+        data: updateData,
+        include: this.goalInclude,
+      });
     });
 
     return this.toGoalWithTasks(goal as GoalWithTaskRelations);
@@ -194,17 +225,45 @@ export class GoalsService {
     taskId: string,
     userId: string,
   ): Promise<GoalWithTasks> {
-    await this.findOne(goalId, userId);
-    await this.validateTaskOwnership([taskId], userId);
+    const goal = await this.prisma.$transaction(async (tx) => {
+      // Validate goal ownership within transaction
+      const existingGoal = await tx.goal.findUnique({ where: { id: goalId } });
+      if (!existingGoal) throw new NotFoundException(`Goal ${goalId} not found`);
+      if (existingGoal.userId !== userId) {
+        throw new ForbiddenException('You do not have access to this goal');
+      }
 
-    // Upsert to avoid duplicate key error if already linked
-    await this.prisma.goalTask.upsert({
-      where: { goalId_taskId: { goalId, taskId } },
-      create: { goalId, taskId },
-      update: {},
+      // Validate task ownership within transaction
+      const task = await tx.task.findUnique({ where: { id: taskId } });
+      if (!task || task.userId !== userId) {
+        throw new BadRequestException('Task does not belong to you');
+      }
+
+      // Upsert to avoid duplicate key error if already linked
+      await tx.goalTask.upsert({
+        where: { goalId_taskId: { goalId, taskId } },
+        create: { goalId, taskId },
+        update: {},
+      });
+
+      // Recalculate percentage
+      const goalTasks = await tx.goalTask.findMany({
+        where: { goalId },
+        include: { task: { select: { completed: true } } },
+      });
+
+      const total = goalTasks.length;
+      const done = goalTasks.filter((gt) => gt.task.completed).length;
+      const percentage = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      return tx.goal.update({
+        where: { id: goalId },
+        data: { percentageCompleted: percentage },
+        include: this.goalInclude,
+      });
     });
 
-    return this.recalculateAndReturn(goalId, userId);
+    return this.toGoalWithTasks(goal as GoalWithTaskRelations);
   }
 
   // ─── Remove a single task from a goal ─────────────────────────────────────
@@ -214,36 +273,52 @@ export class GoalsService {
     taskId: string,
     userId: string,
   ): Promise<GoalWithTasks> {
-    await this.findOne(goalId, userId);
+    const goal = await this.prisma.$transaction(async (tx) => {
+      // Validate goal ownership within transaction
+      const existingGoal = await tx.goal.findUnique({ where: { id: goalId } });
+      if (!existingGoal) throw new NotFoundException(`Goal ${goalId} not found`);
+      if (existingGoal.userId !== userId) {
+        throw new ForbiddenException('You do not have access to this goal');
+      }
 
-    await this.prisma.goalTask.deleteMany({ where: { goalId, taskId } });
+      // Delete the task link
+      await tx.goalTask.deleteMany({ where: { goalId, taskId } });
 
-    return this.recalculateAndReturn(goalId, userId);
+      // Recalculate percentage
+      const goalTasks = await tx.goalTask.findMany({
+        where: { goalId },
+        include: { task: { select: { completed: true } } },
+      });
+
+      const total = goalTasks.length;
+      const done = goalTasks.filter((gt) => gt.task.completed).length;
+      const percentage = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      return tx.goal.update({
+        where: { id: goalId },
+        data: { percentageCompleted: percentage },
+        include: this.goalInclude,
+      });
+    });
+
+    return this.toGoalWithTasks(goal as GoalWithTaskRelations);
   }
 
   // ─── Delete goal ──────────────────────────────────────────────────────────
 
   async remove(id: string, userId: string): Promise<{ message: string }> {
-    await this.findOne(id, userId);
-    await this.prisma.goal.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      // Verify ownership before deletion
+      const goal = await tx.goal.findUnique({ where: { id } });
+      if (!goal) throw new NotFoundException(`Goal ${id} not found`);
+      if (goal.userId !== userId) {
+        throw new ForbiddenException('You do not have access to this goal');
+      }
+
+      await tx.goal.delete({ where: { id } });
+    });
+
     return { message: 'Goal deleted successfully' };
   }
 
-  // ─── Internal: recalculate after task changes ─────────────────────────────
-
-  private async recalculateAndReturn(
-    goalId: string,
-    userId: string,
-  ): Promise<GoalWithTasks> {
-    const goalWithTasks = await this.findOne(goalId, userId);
-    const percentage = this.calculatePercentage(goalWithTasks.tasks);
-
-    const updated = await this.prisma.goal.update({
-      where: { id: goalId },
-      data: { percentageCompleted: percentage },
-      include: this.goalInclude,
-    });
-
-    return this.toGoalWithTasks(updated as GoalWithTaskRelations);
-  }
 }

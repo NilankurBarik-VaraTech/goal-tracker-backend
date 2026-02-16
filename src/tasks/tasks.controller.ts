@@ -37,7 +37,7 @@ export class TasksController {
   @Post()
   @ApiOperation({ summary: 'Create a new task (owned by the authenticated user)' })
   @ApiCreatedResponse({ description: 'Task created' })
-  create(@Body() dto: CreateTaskDto, @CurrentUser() user: JwtPayload) {
+  async create(@Body() dto: CreateTaskDto, @CurrentUser() user: JwtPayload) {
     return this.tasksService.create(user.sub, dto);
   }
 
@@ -47,7 +47,7 @@ export class TasksController {
   @ApiQuery({ name: 'sortBy', enum: TaskSortBy, required: false })
   @ApiQuery({ name: 'completed', type: Boolean, required: false })
   @ApiOkResponse({ description: 'Array of tasks' })
-  findAll(@Query() filter: TaskFilterDto, @CurrentUser() user: JwtPayload) {
+  async findAll(@Query() filter: TaskFilterDto, @CurrentUser() user: JwtPayload) {
     return this.tasksService.findAll(user.sub, filter);
   }
 
@@ -58,7 +58,7 @@ export class TasksController {
   @ApiOkResponse({ description: 'Task detail' })
   @ApiNotFoundResponse({ description: 'Task not found' })
   @ApiForbiddenResponse({ description: 'Not your task' })
-  findOne(
+  async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,
   ) {
@@ -72,7 +72,7 @@ export class TasksController {
   @ApiOkResponse({ description: 'Updated task' })
   @ApiNotFoundResponse({ description: 'Task not found' })
   @ApiForbiddenResponse({ description: 'Not your task' })
-  update(
+  async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateTaskDto,
     @CurrentUser() user: JwtPayload,
@@ -90,7 +90,7 @@ export class TasksController {
   @ApiOkResponse({ description: 'Task deleted' })
   @ApiNotFoundResponse({ description: 'Task not found' })
   @ApiForbiddenResponse({ description: 'Not your task' })
-  remove(
+  async remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: JwtPayload,
   ) {

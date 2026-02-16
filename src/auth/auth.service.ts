@@ -23,20 +23,22 @@ export class AuthService {
   // ─── Registration ──────────────────────────────────────────────────────────
 
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
-    const existing = await this.prisma.user.findUnique({
-      where: { username: dto.username },
-    });
-    if (existing) throw new ConflictException('Username is already taken');
-
     const hashedPassword = await bcrypt.hash(dto.password, 12);
 
-    const user = await this.prisma.user.create({
-      data: {
-        username: dto.username,
-        fullName: dto.fullName,
-        mobileNo: dto.mobileNo,
-        password: hashedPassword,
-      },
+    const user = await this.prisma.$transaction(async (tx) => {
+      const existing = await tx.user.findUnique({
+        where: { username: dto.username },
+      });
+      if (existing) throw new ConflictException('Username is already taken');
+
+      return tx.user.create({
+        data: {
+          username: dto.username,
+          fullName: dto.fullName,
+          mobileNo: dto.mobileNo,
+          password: hashedPassword,
+        },
+      });
     });
 
     return this.buildAuthResponse(user);
