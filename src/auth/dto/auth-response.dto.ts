@@ -10,6 +10,8 @@ export class AuthResponseDto {
       username: 'johndoe',
       fullName: 'John Doe',
       mobileNo: '+919876543210',
+      email: 'john@example.com',
+      profession: 'Software Engineer',
       createdAt: '2025-01-01T00:00:00.000Z',
     },
   })
@@ -18,6 +20,8 @@ export class AuthResponseDto {
     username: string;
     fullName: string;
     mobileNo: string;
+    email: string;
+    profession: string | null;
     createdAt: Date;
   };
 }

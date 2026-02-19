@@ -18,7 +18,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   // ─── Registration ──────────────────────────────────────────────────────────
 
@@ -36,6 +36,8 @@ export class AuthService {
           username: dto.username,
           fullName: dto.fullName,
           mobileNo: dto.mobileNo,
+          email: dto.email,
+          ...(dto.profession && { profession: dto.profession }),
           password: hashedPassword,
         },
       });
@@ -83,6 +85,8 @@ export class AuthService {
         username: safeUser.username,
         fullName: safeUser.fullName,
         mobileNo: safeUser.mobileNo,
+        email: safeUser.email,
+        profession: safeUser.profession,
         createdAt: safeUser.createdAt,
       },
     };

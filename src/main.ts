@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
@@ -21,6 +22,8 @@ async function bootstrap(): Promise<void> {
 
   // Enable CORS for local development
   app.enableCors();
+
+  app.useGlobalFilters(new AllExceptionsFilter());
 
   // ─── Swagger ──────────────────────────────────────────────────────────────
   const swaggerConfig = new DocumentBuilder()

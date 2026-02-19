@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, MaxLength, Matches } from 'class-validator';
+import { IsString, IsOptional, IsEmail, MaxLength, Matches } from 'class-validator';
 
 export class UpdateUserDto {
   @ApiPropertyOptional({ example: 'Jane Doe' })
@@ -13,4 +13,15 @@ export class UpdateUserDto {
   @IsOptional()
   @Matches(/^\+?[0-9]{7,15}$/, { message: 'mobileNo must be a valid phone number' })
   mobileNo?: string;
+
+  @ApiPropertyOptional({ example: 'jane@example.com' })
+  @IsEmail()
+  @IsOptional()
+  email?: string;
+
+  @ApiPropertyOptional({ example: 'Software Engineer' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  profession?: string;
 }
