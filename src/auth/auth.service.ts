@@ -26,10 +26,15 @@ export class AuthService {
     const hashedPassword = await bcrypt.hash(dto.password, 12);
 
     const user = await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.user.findUnique({
+      const existingUsername = await tx.user.findUnique({
         where: { username: dto.username },
       });
-      if (existing) throw new ConflictException('Username is already taken');
+      if (existingUsername) throw new ConflictException('Username is already taken');
+
+      const existingEmail = await tx.user.findUnique({
+        where: { email: dto.email },
+      });
+      if (existingEmail) throw new ConflictException('Email is already registered');
 
       return tx.user.create({
         data: {

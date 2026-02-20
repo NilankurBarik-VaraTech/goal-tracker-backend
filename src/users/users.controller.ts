@@ -25,26 +25,40 @@ import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
 @ApiTags('Users')
 @Controller('users')
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(private readonly usersService: UsersService) { }
 
   // GET /api/v1/users — public, no auth required
   @Get()
   @Public()
   @ApiOperation({ summary: 'Get all users (public — recently joined, etc.)' })
-  @ApiOkResponse({ description: 'Array of users without passwords' })
+  @ApiOkResponse({ description: 'Array of users without passwords or mobile numbers' })
   async findAll() {
     return this.usersService.findAll();
   }
 
-  // GET /api/v1/users/:id — protected
+  // GET /api/v1/users/public/:id — public, returns SafeUser (includes mobileNo)
+  @Get('public/:id')
+  @Public()
+  @ApiOperation({ summary: 'Get a specific user by UUID (public)' })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiOkResponse({ description: 'User data without password' })
+  @ApiNotFoundResponse({ description: 'User not found' })
+  async findOnePublic(@Param('id', ParseUUIDPipe) id: string) {
+    return this.usersService.findOnePublic(id);
+  }
+
+  // GET /api/v1/users/:id — protected, own profile → SafeUser, others → DoubleSafeUser
   @Get(':id')
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Get a specific user by UUID' })
   @ApiParam({ name: 'id', description: 'User UUID' })
-  @ApiOkResponse({ description: 'User data without password' })
+  @ApiOkResponse({ description: 'User data (own profile includes mobile number)' })
   @ApiNotFoundResponse({ description: 'User not found' })
-  async findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.usersService.findOne(id);
+  async findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    return this.usersService.findOne(id, user.sub);
   }
 
   // PATCH /api/v1/users/:id — protected, own profile only

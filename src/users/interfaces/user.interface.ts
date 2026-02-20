@@ -8,3 +8,5 @@ export interface SafeUser {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type DoubleSafeUser = Omit<SafeUser, 'mobileNo' | 'email'>;
