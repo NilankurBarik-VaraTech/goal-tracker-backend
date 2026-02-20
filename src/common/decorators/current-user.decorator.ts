@@ -5,10 +5,13 @@ import { JwtPayload } from '../../auth/interfaces/jwt-payload.interface';
 /**
  * Extracts the authenticated user from the request.
  * Usage: @CurrentUser() user: JwtPayload
+ * Usage: @CurrentUser('sub') userId: string
  */
 export const CurrentUser = createParamDecorator(
-  (_data: unknown, ctx: ExecutionContext): JwtPayload => {
+  (data: keyof JwtPayload | undefined, ctx: ExecutionContext) => {
     const request = ctx.switchToHttp().getRequest<Request>();
-    return request.user as JwtPayload;
+    const user = request.user as JwtPayload;
+    
+    return data ? user?.[data] : user;
   },
 );

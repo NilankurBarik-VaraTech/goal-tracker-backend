@@ -35,12 +35,12 @@ import { Request as ExpressRequest } from 'express';
 import { User } from '@prisma/client';
 
 @ApiTags('Auth')
-@Public()
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   // POST /api/v1/auth/register
+  @Public()
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiBody({ type: RegisterDto })
@@ -51,6 +51,7 @@ export class AuthController {
   }
 
   // POST /api/v1/auth/login
+  @Public()
   @Post('login')
   @UseGuards(LocalAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -67,6 +68,7 @@ export class AuthController {
   // ─── Forgot Password Flow ──────────────────────────────────────────────────
 
   // POST /api/v1/auth/forgot-password
+  @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Request password reset OTP' })
@@ -80,6 +82,7 @@ export class AuthController {
   }
 
   // POST /api/v1/auth/verify-otp
+  @Public()
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Verify OTP without resetting password' })
@@ -92,6 +95,7 @@ export class AuthController {
   }
 
   // POST /api/v1/auth/reset-password
+  @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset password with OTP' })
