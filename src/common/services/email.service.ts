@@ -1,19 +1,34 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import * as nodemailer from 'nodemailer';
+import { Transporter } from 'nodemailer';
 
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private readonly resend: Resend;
+  private readonly transporter: Transporter;
   private readonly fromEmail: string;
 
   constructor(private readonly configService: ConfigService) {
-    const apiKey = this.configService.get<string>('RESEND_API_KEY');
-    if (!apiKey) {
-      this.logger.warn('RESEND_API_KEY not configured');
+    const host = this.configService.get<string>('SMTP_HOST');
+    const port = this.configService.get<number>('SMTP_PORT', 587);
+    const user = this.configService.get<string>('SMTP_USER');
+    const pass = this.configService.get<string>('SMTP_PASS');
+
+    if (!host || !user || !pass) {
+      this.logger.warn('SMTP configuration not complete');
     }
-    this.resend = new Resend(apiKey);
+
+    this.transporter = nodemailer.createTransport({
+      host,
+      port,
+      secure: port === 465,
+      auth: {
+        user,
+        pass,
+      },
+    });
+
     this.fromEmail = this.configService.get<string>(
       'FROM_EMAIL',
       'noreply@example.com',
@@ -33,7 +48,7 @@ export class EmailService {
     const html = this.buildOtpEmailHtml(otp, type);
 
     try {
-      await this.resend.emails.send({
+      await this.transporter.sendMail({
         from: this.fromEmail,
         to,
         subject,

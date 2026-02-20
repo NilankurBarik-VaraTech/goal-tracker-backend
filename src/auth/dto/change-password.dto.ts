@@ -12,12 +12,12 @@ export class ChangePasswordDto {
   currentPassword: string;
 
   @ApiProperty({
-    description: 'New password (minimum 6 characters)',
+    description: 'New password (minimum 8 characters)',
     example: 'newSecurePassword123',
-    minLength: 6,
+    minLength: 8,
   })
   @IsString({ message: 'New password must be a string' })
   @IsNotEmpty({ message: 'New password is required' })
-  @MinLength(6, { message: 'New password must be at least 6 characters long' })
+  @MinLength(8, { message: 'New password must be at least 8 characters long' })
   newPassword: string;
 }
