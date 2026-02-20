@@ -23,12 +23,71 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Goal Tracker REST API built with NestJS 11, Prisma 6, and PostgreSQL. Features include user authentication, task management, goal tracking, and password management with OTP verification.
+
+## Features
+
+- 🔐 **Authentication & Authorization**
+  - JWT-based authentication
+  - User registration and login
+  - Password reset with email OTP
+  - Change password with OTP verification
+  
+- 📝 **Task Management**
+  - Create, read, update, delete tasks
+  - Mark tasks as completed
+  - Filter tasks by completion status
+  
+- 🎯 **Goal Tracking**
+  - Create and manage goals
+  - Set target completion dates
+  - Track percentage completion
+  - Link tasks to goals
+  
+- 📧 **Email Integration**
+  - OTP delivery via Resend
+  - Professional HTML email templates
+  - Secure OTP generation and hashing
+
+## Tech Stack
+
+- **Framework**: NestJS 11
+- **Database**: PostgreSQL with Prisma 6
+- **Authentication**: JWT with Passport
+- **Email**: Resend
+- **Validation**: class-validator
+- **Security**: bcryptjs for password hashing
+
+## Environment Variables
+
+Create a `.env` file in the root directory:
+
+```env
+DATABASE_URL=postgresql://postgres:password@localhost:5432/postgres?schema=public
+JWT_SECRET=your_jwt_secret_here
+JWT_EXPIRES_IN=7d
+PORT=3000
+NODE_ENV=development
+
+# Email Configuration
+RESEND_API_KEY=your_resend_api_key_here
+FROM_EMAIL=noreply@yourdomain.com
+```
 
 ## Project setup
 
 ```bash
+# Install dependencies
 $ npm install
+
+# Generate Prisma Client
+$ npx prisma generate
+
+# Run database migrations
+$ npx prisma migrate dev
+
+# (Optional) Open Prisma Studio to view/edit data
+$ npx prisma studio
 ```
 
 ## Compile and run the project
@@ -56,6 +115,41 @@ $ npm run test:e2e
 # test coverage
 $ npm run test:cov
 ```
+
+## API Documentation
+
+### Authentication Endpoints
+
+- `POST /api/v1/auth/register` - Register new user
+- `POST /api/v1/auth/login` - Login user
+- `POST /api/v1/auth/forgot-password` - Request password reset OTP
+- `POST /api/v1/auth/verify-otp` - Verify OTP
+- `POST /api/v1/auth/reset-password` - Reset password with OTP
+- `POST /api/v1/auth/change-password/request` - Request change password OTP (authenticated)
+- `POST /api/v1/auth/change-password/verify` - Change password with OTP (authenticated)
+
+### Task Endpoints
+
+- `GET /api/v1/tasks` - Get all tasks (with filters)
+- `GET /api/v1/tasks/:id` - Get task by ID
+- `POST /api/v1/tasks` - Create new task
+- `PATCH /api/v1/tasks/:id` - Update task
+- `DELETE /api/v1/tasks/:id` - Delete task
+
+### Goal Endpoints
+
+- `GET /api/v1/goals` - Get all goals (with filters)
+- `GET /api/v1/goals/:id` - Get goal by ID
+- `POST /api/v1/goals` - Create new goal
+- `PATCH /api/v1/goals/:id` - Update goal
+- `DELETE /api/v1/goals/:id` - Delete goal
+- `POST /api/v1/goals/:id/tasks/:taskId` - Link task to goal
+- `DELETE /api/v1/goals/:id/tasks/:taskId` - Unlink task from goal
+
+For detailed API documentation and examples, see:
+- [Password Management Documentation](docs/PASSWORD_MANAGEMENT.md)
+- [API Examples](docs/API_EXAMPLES.http)
+- [Quick Start Guide](docs/QUICK_START.md)
 
 ## Deployment
 

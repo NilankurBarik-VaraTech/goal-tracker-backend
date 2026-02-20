@@ -20,8 +20,29 @@ model User {
 
   tasks Task[]
   goals Goal[]
+  otps  Otp[]
 
   @@map("users")
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  email     String
+  otpHash   String
+  type      OtpType
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, type])
+  @@map("otps")
+}
+
+enum OtpType {
+  FORGOT_PASSWORD
+  CHANGE_PASSWORD
 }
 
 model Task {

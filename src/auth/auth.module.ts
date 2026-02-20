@@ -9,6 +9,7 @@ import { AuthController } from './auth.controller';
 import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { EmailService } from '../common/services/email.service';
 import type { StringValue } from 'ms';  
 
 @Module({
@@ -27,6 +28,7 @@ import type { StringValue } from 'ms';
   controllers: [AuthController],
   providers: [
     AuthService,
+    EmailService,
     LocalStrategy,
     JwtStrategy,
     {
