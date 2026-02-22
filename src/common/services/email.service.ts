@@ -38,12 +38,24 @@ export class EmailService {
   async sendOtpEmail(
     to: string,
     otp: string,
-    type: 'forgot-password' | 'change-password',
+    type: 'email-verification' | 'forgot-password' | 'change-password' | 'change-email',
   ): Promise<void> {
-    const subject =
-      type === 'forgot-password'
-        ? 'Reset Your Password - OTP'
-        : 'Change Password - OTP Verification';
+    let subject: string;
+    
+    switch (type) {
+      case 'email-verification':
+        subject = 'Verify Your Email - OTP';
+        break;
+      case 'forgot-password':
+        subject = 'Reset Your Password - OTP';
+        break;
+      case 'change-password':
+        subject = 'Change Password - OTP Verification';
+        break;
+      case 'change-email':
+        subject = 'Change Email - OTP Verification';
+        break;
+    }
 
     const html = this.buildOtpEmailHtml(otp, type);
 
@@ -63,16 +75,29 @@ export class EmailService {
 
   private buildOtpEmailHtml(
     otp: string,
-    type: 'forgot-password' | 'change-password',
+    type: 'email-verification' | 'forgot-password' | 'change-password' | 'change-email',
   ): string {
-    const title =
-      type === 'forgot-password'
-        ? 'Reset Your Password'
-        : 'Change Your Password';
-    const message =
-      type === 'forgot-password'
-        ? 'You requested to reset your password. Use the OTP below to proceed:'
-        : 'You requested to change your password. Use the OTP below to verify:';
+    let title: string;
+    let message: string;
+
+    switch (type) {
+      case 'email-verification':
+        title = 'Verify Your Email';
+        message = 'Welcome! Please use the OTP below to verify your email and complete registration:';
+        break;
+      case 'forgot-password':
+        title = 'Reset Your Password';
+        message = 'You requested to reset your password. Use the OTP below to proceed:';
+        break;
+      case 'change-password':
+        title = 'Change Your Password';
+        message = 'You requested to change your password. Use the OTP below to verify:';
+        break;
+      case 'change-email':
+        title = 'Change Your Email';
+        message = 'You requested to change your email address. Use the OTP below to verify your new email:';
+        break;
+    }
 
     return `
       <!DOCTYPE html>

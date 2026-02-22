@@ -8,15 +8,16 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  fullName  String
-  mobileNo   String
-  email      String   @unique
-  profession String?
-  password   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(uuid())
+  username      String   @unique
+  fullName      String
+  mobileNo      String
+  email         String   @unique
+  emailVerified Boolean  @default(true)
+  profession    String?
+  password      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   tasks Task[]
   goals Goal[]
@@ -33,16 +34,18 @@ model Otp {
   expiresAt DateTime
   createdAt DateTime @default(now())
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([email, type])
   @@map("otps")
 }
 
 enum OtpType {
+  EMAIL_VERIFICATION
   FORGOT_PASSWORD
   CHANGE_PASSWORD
+  CHANGE_EMAIL
 }
 
 model Task {

@@ -28,6 +28,9 @@ import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { RequestChangePasswordDto } from './dto/request-change-password.dto';
 import { VerifyChangePasswordDto } from './dto/verify-change-password.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
+import { RequestChangeEmailDto } from './dto/request-change-email.dto';
+import { VerifyChangeEmailDto } from './dto/verify-change-email.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -39,15 +42,36 @@ import { User } from '@prisma/client';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  // POST /api/v1/auth/register
+  // POST /api/v1/auth/register/request
   @Public()
-  @Post('register')
-  @ApiOperation({ summary: 'Register a new user' })
+  @Post('register/request')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Request registration OTP' })
   @ApiBody({ type: RegisterDto })
+  @ApiOkResponse({ description: 'OTP sent to email' })
+  @ApiConflictResponse({ description: 'Username or email already taken' })
+  async requestRegistration(@Body() dto: RegisterDto): Promise<{ message: string }> {
+    return this.authService.requestRegistration(dto);
+  }
+
+  // POST /api/v1/auth/register/verify
+  @Public()
+  @Post('register/verify')
+  @ApiOperation({ summary: 'Verify OTP and complete registration' })
+  @ApiBody({ type: VerifyEmailDto })
   @ApiCreatedResponse({ type: AuthResponseDto, description: 'User created, JWT returned' })
-  @ApiConflictResponse({ description: 'Username or userId already taken' })
-  async register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {
-    return this.authService.register(dto);
+  @ApiBadRequestResponse({ description: 'Invalid or expired OTP' })
+  @ApiConflictResponse({ description: 'Username or email already taken' })
+  async verifyEmailAndRegister(@Body() dto: VerifyEmailDto): Promise<AuthResponseDto> {
+    return this.authService.verifyEmailAndRegister(
+      dto.email,
+      dto.otp,
+      dto.username,
+      dto.fullName,
+      dto.mobileNo,
+      dto.password,
+      dto.profession,
+    );
   }
 
   // POST /api/v1/auth/login
@@ -143,6 +167,46 @@ export class AuthController {
       userId,
       dto.otp,
       dto.newPassword,
+    );
+  }
+
+  // ─── Change Email Flow (Logged In) ─────────────────────────────────────────
+
+  // POST /api/v1/auth/change-email/request
+  @Post('change-email/request')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Request OTP to change email (requires authentication)' })
+  @ApiBody({ type: RequestChangeEmailDto })
+  @ApiOkResponse({ description: 'OTP sent to new email address' })
+  @ApiConflictResponse({ description: 'Email already registered to another account' })
+  @ApiBadRequestResponse({ description: 'New email is same as current email' })
+  @ApiUnauthorizedResponse({ description: 'Not authenticated' })
+  async requestChangeEmail(
+    @CurrentUser('sub') userId: string,
+    @Body() dto: RequestChangeEmailDto,
+  ): Promise<{ message: string }> {
+    return this.authService.requestChangeEmail(userId, dto.newEmail);
+  }
+
+  // POST /api/v1/auth/change-email/verify
+  @Post('change-email/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Verify OTP and change email (requires authentication)' })
+  @ApiBody({ type: VerifyChangeEmailDto })
+  @ApiOkResponse({ description: 'Email changed successfully' })
+  @ApiBadRequestResponse({ description: 'Invalid or expired OTP' })
+  @ApiConflictResponse({ description: 'Email already registered to another account' })
+  @ApiUnauthorizedResponse({ description: 'Not authenticated' })
+  async verifyChangeEmail(
+    @CurrentUser('sub') userId: string,
+    @Body() dto: VerifyChangeEmailDto,
+  ): Promise<{ message: string }> {
+    return this.authService.verifyAndChangeEmail(
+      userId,
+      dto.newEmail,
+      dto.otp,
     );
   }
 }

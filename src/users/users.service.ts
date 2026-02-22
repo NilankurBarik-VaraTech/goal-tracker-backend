@@ -69,16 +69,6 @@ export class UsersService {
       const user = await tx.user.findUnique({ where: { id } });
       if (!user) throw new NotFoundException(`User ${id} not found`);
 
-      // Check email uniqueness if email is being updated
-      if (dto.email && dto.email !== user.email) {
-        const existingEmail = await tx.user.findUnique({
-          where: { email: dto.email },
-        });
-        if (existingEmail) {
-          throw new ConflictException('Email is already registered');
-        }
-      }
-
       return tx.user.update({
         where: { id },
         data: dto,
