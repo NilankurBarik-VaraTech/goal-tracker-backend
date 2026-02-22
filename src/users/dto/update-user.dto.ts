@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, MaxLength, Matches } from 'class-validator';
+import { IsString, IsOptional, MaxLength, Matches, IsUrl } from 'class-validator';
 
 export class UpdateUserDto {
   @ApiPropertyOptional({ example: 'Jane Doe' })
@@ -19,4 +19,12 @@ export class UpdateUserDto {
   @IsOptional()
   @MaxLength(100)
   profession?: string;
+
+  @ApiPropertyOptional({ 
+    example: 'https://api.dicebear.com/7.x/avataaars/svg?seed=johndoe',
+    description: 'Profile photo URL'
+  })
+  @IsUrl({}, { message: 'profilePhoto must be a valid URL' })
+  @IsOptional()
+  profilePhoto?: string;
 }

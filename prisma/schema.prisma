@@ -15,6 +15,7 @@ model User {
   email         String   @unique
   emailVerified Boolean  @default(true)
   profession    String?
+  profilePhoto  String   @default("https://api.dicebear.com/7.x/avataaars/svg?seed=default")
   password      String
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt

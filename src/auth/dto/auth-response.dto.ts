@@ -11,7 +11,9 @@ export class AuthResponseDto {
       fullName: 'John Doe',
       mobileNo: '+919876543210',
       email: 'john@example.com',
+      emailVerified: true,
       profession: 'Software Engineer',
+      profilePhoto: 'https://api.dicebear.com/7.x/avataaars/svg?seed=johndoe',
       createdAt: '2025-01-01T00:00:00.000Z',
     },
   })
@@ -21,7 +23,9 @@ export class AuthResponseDto {
     fullName: string;
     mobileNo: string;
     email: string;
+    emailVerified: boolean;
     profession: string | null;
+    profilePhoto: string;
     createdAt: Date;
   };
 }

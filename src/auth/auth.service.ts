@@ -215,7 +215,9 @@ export class AuthService {
         fullName: safeUser.fullName,
         mobileNo: safeUser.mobileNo,
         email: safeUser.email,
+        emailVerified: safeUser.emailVerified,
         profession: safeUser.profession,
+        profilePhoto: safeUser.profilePhoto,
         createdAt: safeUser.createdAt,
       },
     };

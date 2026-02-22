@@ -4,7 +4,9 @@ export interface SafeUser {
   fullName: string;
   mobileNo: string;
   email: string;
+  emailVerified: boolean;
   profession: string | null;
+  profilePhoto: string;
   createdAt: Date;
   updatedAt: Date;
 }
