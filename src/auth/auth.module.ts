@@ -6,6 +6,7 @@ import { APP_GUARD } from '@nestjs/core';
 
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { AuthScheduler } from './auth.scheduler';
 import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -28,6 +29,7 @@ import type { StringValue } from 'ms';
   controllers: [AuthController],
   providers: [
     AuthService,
+    AuthScheduler,
     EmailService,
     LocalStrategy,
     JwtStrategy,
