@@ -3,8 +3,8 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
-export class AuthScheduler {
-  private readonly logger = new Logger(AuthScheduler.name);
+export class OtpScheduler {
+  private readonly logger = new Logger(OtpScheduler.name);
 
   constructor(private readonly prisma: PrismaService) {}
 
