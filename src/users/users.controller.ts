@@ -125,7 +125,7 @@ export class UsersController {
       );
     }
 
-    const maxSize = 5 * 1024 * 1024; // 5MB
+    const maxSize = 5 * 1024 * 1024; 
     if (file.size > maxSize) {
       throw new BadRequestException('File size exceeds 5MB limit');
     }
