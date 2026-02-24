@@ -5,13 +5,17 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CloudinaryService } from '../common/services/cloudinary.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { SafeUser, DoubleSafeUser } from './interfaces/user.interface';
 import { User } from '@prisma/client';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinaryService: CloudinaryService,
+  ) { }
 
   private toSafeUser(user: User): SafeUser {
     const { password: _pw, ...safe } = user;
@@ -94,5 +98,45 @@ export class UsersService {
     });
 
     return { message: 'Account deleted successfully' };
+  }
+
+  // ─── Upload Profile Photo ─────────────────────────────────────────────────
+
+  async uploadProfilePhoto(
+    id: string,
+    requesterId: string,
+    file: Express.Multer.File,
+  ): Promise<SafeUser> {
+    if (id !== requesterId) {
+      throw new ForbiddenException('You can only upload photos to your own profile');
+    }
+
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundException(`User ${id} not found`);
+
+    // Upload to Cloudinary
+    const uploadResult = await this.cloudinaryService.uploadImage(file, 'profile-photos');
+
+    // Delete old photo from Cloudinary if it's not the default avatar
+    if (user.profilePhoto && !user.profilePhoto.includes('dicebear.com')) {
+      try {
+        const publicIdMatch = user.profilePhoto.match(/\/([^/]+)\.[^.]+$/);
+        if (publicIdMatch) {
+          const publicId = `profile-photos/${publicIdMatch[1]}`;
+          await this.cloudinaryService.deleteImage(publicId);
+        }
+      } catch (error) {
+        // Log error but don't fail the upload
+        console.error('Failed to delete old profile photo:', error);
+      }
+    }
+
+    // Update user with new photo URL
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: { profilePhoto: uploadResult.secure_url },
+    });
+
+    return this.toSafeUser(updated);
   }
 }

@@ -6,7 +6,12 @@ import {
   Param,
   Body,
   ParseUUIDPipe,
+  Post,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiOperation,
@@ -15,9 +20,13 @@ import {
   ApiNotFoundResponse,
   ApiForbiddenResponse,
   ApiParam,
+  ApiConsumes,
+  ApiBody,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UploadProfilePhotoDto } from './dto/upload-profile-photo.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { JwtPayload } from '../auth/interfaces/jwt-payload.interface';
@@ -87,5 +96,40 @@ export class UsersController {
     @CurrentUser() user: JwtPayload,
   ) {
     return this.usersService.remove(id, user.sub);
+  }
+
+  // POST /api/v1/users/:id/profile-photo — protected, upload profile photo
+  @Post(':id/profile-photo')
+  @ApiBearerAuth('JWT-auth')
+  @UseInterceptors(FileInterceptor('file'))
+  @ApiOperation({ summary: 'Upload profile photo' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ type: UploadProfilePhotoDto })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiOkResponse({ description: 'Profile photo uploaded successfully' })
+  @ApiBadRequestResponse({ description: 'Invalid file or file type' })
+  @ApiForbiddenResponse({ description: "Cannot upload photo for another user's profile" })
+  async uploadProfilePhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    if (!file) {
+      throw new BadRequestException('No file uploaded');
+    }
+
+    const allowedMimeTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+    if (!allowedMimeTypes.includes(file.mimetype)) {
+      throw new BadRequestException(
+        'Invalid file type. Only JPEG, PNG, GIF, and WebP images are allowed',
+      );
+    }
+
+    const maxSize = 5 * 1024 * 1024; // 5MB
+    if (file.size > maxSize) {
+      throw new BadRequestException('File size exceeds 5MB limit');
+    }
+
+    return this.usersService.uploadProfilePhoto(id, user.sub, file);
   }
 }
